@@ -171,16 +171,25 @@ def main():
         print(f"{ch:26} +{len(fresh):4} total={len(merged)}", flush=True)
     order = {"mine": 0, "ext": 1}
     all_entries.sort(key=lambda e: (order.get(e["tab"], 9), -int(str(e["id"]).rsplit(":", 1)[1])))
+    # USER ORDER 01/12/2026: trang chỉ hiển thị bài CÓ ảnh preview; bài không ảnh cất
+    # sang sidecar để không mất index (lần sync sau đọc lại, có ảnh thì tự trở về trang).
+    shown = [e for e in all_entries if e.get("thumb") or e.get("ch") != "hd_usdz"]
+    hidden = [e for e in all_entries if not e.get("thumb") and e.get("ch") == "hd_usdz"]
+    if hidden:
+        with open(os.path.join(BASE, "gallery_nothumb.json"), "w", encoding="utf-8") as sf:
+            json.dump({"updated": int(time.time()), "count": len(hidden), "entries": hidden},
+                      sf, ensure_ascii=False)
+        print(f"sidecar: {len(hidden)} bài không ảnh -> gallery_nothumb.json", flush=True)
     with open(os.path.join(BASE, "gallery.json"), "w", encoding="utf-8") as f:
         # one entry per line => git deltas stay tiny across frequent syncs
-        meta = {"updated": int(time.time()), "count": len(all_entries),
+        meta = {"updated": int(time.time()), "count": len(shown),
                 "tabs": ["mine", "ext"],
                 "tab_labels": {"mine": "🗂 Thư viện của tôi", "ext": "📺 Kênh khác"}}
         head = json.dumps(meta, ensure_ascii=False)[:-1].rstrip()  # strip closing brace
         f.write(head + ',"entries":[\n')
-        f.write(',\n'.join(json.dumps(e, ensure_ascii=False) for e in all_entries))
+        f.write(',\n'.join(json.dumps(e, ensure_ascii=False) for e in shown))
         f.write('\n]}')
-    print(f"WROTE gallery.json: {len(all_entries)} entries", flush=True)
+    print(f"WROTE gallery.json: {len(shown)} entries ({len(hidden)} ẩn)", flush=True)
 
 if __name__ == "__main__":
     main()
