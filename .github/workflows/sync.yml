@@ -4,8 +4,9 @@ on:
   schedule:
     - cron: "0 1 * * *"
   workflow_dispatch:
-  push:
-    paths: [sync.py]
+  # BỎ trigger `push: paths: [sync.py]`: mỗi lần sửa sync.py là workflow chạy và tự
+  # commit gallery.json, đẩy lùi mọi push thủ công trong nhiều phút liền (lỗi 01/12/2026:
+  # push that bai 4 lan lien tiep). Chạy theo lịch + dispatch tay là đủ.
 concurrency:
   group: sync
   cancel-in-progress: false
