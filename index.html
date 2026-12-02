@@ -244,9 +244,35 @@ $('#play').onclick=()=>{if(FILTERED.length)lbOpen(FILTERED[0].id);else toast('Ta
 $('#q').addEventListener('input',render);
 $('#sort').addEventListener('change',render);
 let VER=0;
+// Tai tao cac truong bi luoc khoi gallery.json (xem compact_gallery.py):
+//   tab      <- "mine" neu ch=="hd_usdz", nguoc lai "ext"
+//   chname   <- bang d.channels[ch]
+//   url      <- https://t.me/<ch>/<msgid>
+//   tri/renderer/cat <- parse tu meta ("364,400 tam giác · V-Ray · raw")
+function hydrate(entries, channels){
+ const CH=channels||{};
+ for(const e of entries){
+  e.tab = e.ch==='hd_usdz' ? 'mine' : 'ext';
+  e.chname = CH[e.ch] || e.ch;
+  if(!e.url){
+   const msgid = e.id.includes(':') ? e.id.split(':')[1] : (e.glb_msg||'');
+   e.url = 'https://t.me/'+e.ch+'/'+msgid;
+  }
+  if(e.tri===undefined){
+   const pm=/([\d.,]+)\s*tam giác/.exec(e.meta||'');
+   e.tri = pm ? parseInt(pm[1].replace(/[.,]/g,''),10) : null;
+  }
+  if(e.renderer===undefined||e.cat===undefined){
+   const tok=(e.meta||'').split('·').map(x=>x.trim());
+   if(e.renderer===undefined) e.renderer = tok.length>1 ? tok[1] : '';
+   if(e.cat===undefined) e.cat = tok.length>2 ? tok[tok.length-1] : '';
+  }
+ }
+ return entries;
+}
 async function load(silent){
  try{const d=await(await fetch('gallery.json?cb='+Date.now())).json();
-  DATA=d.entries;VER=d.updated;TABS=d.tabs||['mine'];LABELS=d.tab_labels||{};
+  DATA=hydrate(d.entries, d.channels);VER=d.updated;TABS=d.tabs||['mine'];LABELS=d.tab_labels||{};
   if(!TABS.includes(TAB))TAB=TABS[0];
   $('#status').textContent=`${DATA.length} mục · quét kênh lúc ${new Date(d.updated*1000).toLocaleString('vi-VN')}`;
   renderTabs();renderChips();render();
