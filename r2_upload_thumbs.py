@@ -88,9 +88,27 @@ def main():
             print('  %-22s %d' % (k, v))
         return
     limit = int(arg('--limit', '0') or 0)
+    # BO QUA entry da biet 404/hong: neu khong, `todo[:limit]` luon lay dung nhung entry
+    # dau tien (đa 404) -> lap vo han, khong bao gio tien (loi that 02/12/2026: 37 lo
+    # lien tiep khong them duoc anh nao).
+    dead_path = os.path.join(REPO, '_thumb_dead.json')
+    dead = {}
+    if os.path.exists(dead_path):
+        try:
+            dead = json.load(open(dead_path, encoding='utf-8'))
+        except Exception:
+            dead = {}
+    before = len(todo)
+    todo = [e for e in todo if e['id'] not in dead]
+    if before != len(todo):
+        print('bo qua %d entry da biet hong -> %d con lai' % (before - len(todo), len(todo)))
     if limit:
         todo = todo[:limit]
         print('luot nay:', len(todo))
+    if not todo:
+        print('khong con gi de tai')
+        rebuild()
+        return
 
     s3, bucket = s3_client()
     ok = fail = 0
@@ -105,7 +123,7 @@ def main():
         # tai tu cache local neu co
         lp = os.path.join(CACHE, key.replace('/', os.sep))
         data = None
-        if os.path.exists(lp) and os.path.getsize(lp) > 500:
+        if os.path.exists(lp) and os.path.getsize(lp) > 200:
             data = open(lp, 'rb').read()
         else:
             orig = make_webp(url)
@@ -131,11 +149,19 @@ def main():
                 ok += 1; tin += bi; tout += bo
             else:
                 fail += 1
+                if st in ('fetch', 'no_url'):
+                    dead[eid] = st
             if i % 100 == 0:
                 el = time.time() - t0
                 print('[%d/%d] ok=%d fail=%d | %.1f anh/s | %.1fMB'
                       % (i, len(todo), ok, fail, i / el, tout / 1e6), flush=True)
-    print('XONG %.0fs ok=%d fail=%d | %.1fMB' % (time.time() - t0, ok, fail, tout / 1e6))
+    if dead:
+        try:
+            json.dump(dead, open(dead_path, 'w', encoding='utf-8'), indent=0)
+        except OSError:
+            pass
+    print('XONG %.0fs ok=%d fail=%d | %.1fMB | dead=%d'
+          % (time.time() - t0, ok, fail, tout / 1e6, len(dead)))
     rebuild()
 
 
@@ -149,7 +175,7 @@ def rebuild():
         for e in d['entries']:
             key = key_of(e)
             lp = os.path.join(CACHE, key.replace('/', os.sep))
-            if os.path.exists(lp) and os.path.getsize(lp) > 500:
+            if os.path.exists(lp) and os.path.getsize(lp) > 200:
                 e['thumb'] = url_of(key)
                 n += 1
         d['updated'] = int(time.time())

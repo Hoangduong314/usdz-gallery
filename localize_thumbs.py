@@ -47,7 +47,7 @@ def fetch_one(job):
     e, ch = job
     eid = e['id']
     dst = os.path.join(REPO, relpath(ch, eid).replace('/', os.sep))
-    if os.path.exists(dst) and os.path.getsize(dst) > 500:
+    if os.path.exists(dst) and os.path.getsize(dst) > 200:
         return eid, relpath(ch, eid), 0, 0, 'cached'
     url = (e.get('thumb') or '').replace('http://', 'https://')
     if not url.startswith('https://cdn'):

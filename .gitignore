@@ -1,0 +1,8 @@
+# cache thumbnail local (anh that nam tren Cloudflare R2, khong commit vao repo)
+thumbs/
+_localize_state.json
+_localize.lock
+*.log
+live*.json
+live*.html
+__pycache__/
