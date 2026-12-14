@@ -59,21 +59,24 @@ def token():
 
 
 def push():
-    """push, thu lai sau khi rebase; fallback header token neu GCM doi nhap tay."""
-    for attempt in range(3):
-        rc, out = run('git push origin HEAD:main', timeout=300)
-        if rc == 0:
-            return True, out
-        run('git pull --rebase --autostash origin main', timeout=300)
-        time.sleep(5 * (attempt + 1))
+    """Push bang token header truoc (GCM hay treo cho dang nhap => push treo 10+ phut)."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never')
     t = token()
     if t:
         import base64
         basic = base64.b64encode(('x-access-token:' + t).encode()).decode()
-        rc, out = run('git -c credential.helper= -c "http.extraHeader=Authorization: Basic %s" '
-                      'push origin HEAD:main' % basic, timeout=300)
+        auth = '%s -c credential.helper= -c "http.extraHeader=Authorization: Basic %s" ' % (GIT, basic)
+        for _ in range(2):
+            rc, out = run(auth + 'push origin HEAD:main', timeout=900, env=env)
+            if rc == 0:
+                return True, out
+            run('%s pull --rebase --autostash origin main' % GIT, timeout=300, env=env)
+    for attempt in range(2):
+        rc, out = run('%s push origin HEAD:main' % GIT, timeout=600, env=env)
         if rc == 0:
             return True, out
+        run('%s pull --rebase --autostash origin main' % GIT, timeout=300, env=env)
+        time.sleep(5 * (attempt + 1))
     return False, out
 
 
@@ -92,7 +95,8 @@ def main():
     open(LOCK, 'w').write(str(os.getpid()))
     try:
         # 1) dong bo voi remote truoc (GHA cung commit gallery.json hang ngay)
-        run('%s pull --rebase --autostash origin main' % GIT, timeout=300)
+        nenv = dict(os.environ, GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never')
+        run('%s pull --rebase --autostash origin main' % GIT, timeout=300, env=nenv)
         bad1 = count_bad()
         if bad1:
             rc, out = run('%s "%s" --workers 6' % (PY, os.path.join(REPO, 'localize_r2_bulk.py')),
