@@ -204,7 +204,21 @@ function renderChips(){const td=tabData();
   `<span class="chip${selTags.has(t)?' on':''}" data-t="${t}">${esc(t)}<b>${n}</b></span>`).join('')
   +(top.length>35?`<span class="chip" id="more">+${top.length-35} tag</span>`:'');
  $('#active').innerHTML=[...selTags].map(t=>`<span class="chip" data-t="${t}">${esc(t)}</span>`).join('');}
-function switchTab(t){TAB=t;selTags.clear();selCh=null;renderTabs();renderChips();render();}
+let REVIT_LOADED=false;
+async function loadRevit(){
+ if(REVIT_LOADED)return; REVIT_LOADED=true;
+ try{
+  const r=await(await fetch('revit_gallery.json?cb='+Date.now())).json();
+  const es=hydrate(r.entries||[],{});
+  DATA=DATA.filter(e=>e.tab!=='revit').concat(es);
+  if(r.tab_label)LABELS.revit=r.tab_label;
+  if(!TABS.includes('revit'))TABS.push('revit');
+  renderTabs();renderChips();if(TAB==='revit')render();
+  const st=$('#status'); if(st&&r.count)st.textContent=st.textContent+' · Revit '+r.count;
+ }catch(e){REVIT_LOADED=false;toast('Lỗi tải tab Revit');}
+}
+function switchTab(t){TAB=t;selTags.clear();selCh=null;renderTabs();renderChips();render();
+ if(t==='revit'&&!REVIT_LOADED)loadRevit();}
 function lbOpen(id){if(!FILTERED.length)return;const i=FILTERED.findIndex(e=>e.id===id);
  lbI=i<0?0:i;$('#lb').classList.add('on');document.body.style.overflow='hidden';lbShow();}
 function lbShow(){const e=FILTERED[lbI];if(!e)return;
@@ -252,8 +266,8 @@ let VER=0;
 function hydrate(entries, channels){
  const CH=channels||{};
  for(const e of entries){
-  e.tab = e.ch==='hd_usdz' ? 'mine' : 'ext';
-  e.chname = CH[e.ch] || e.ch;
+  if(!e.tab) e.tab = e.ch==='hd_usdz' ? 'mine' : 'ext';
+  if(!e.chname) e.chname = CH[e.ch] || e.ch;
   if(!e.url){
    const msgid = e.id.includes(':') ? e.id.split(':')[1] : (e.glb_msg||'');
    e.url = 'https://t.me/'+e.ch+'/'+msgid;
@@ -273,6 +287,7 @@ function hydrate(entries, channels){
 async function load(silent){
  try{const d=await(await fetch('gallery.json?cb='+Date.now())).json();
   DATA=hydrate(d.entries, d.channels);VER=d.updated;TABS=d.tabs||['mine'];LABELS=d.tab_labels||{};
+  if(!TABS.includes('revit')){TABS.push('revit'); if(!LABELS.revit)LABELS.revit='🧱 Revit Family';}
   if(!TABS.includes(TAB))TAB=TABS[0];
   $('#status').textContent=`${DATA.length} mục · quét kênh lúc ${new Date(d.updated*1000).toLocaleString('vi-VN')}`;
   renderTabs();renderChips();render();
