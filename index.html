@@ -46,12 +46,10 @@ padding:3px 11px;font-size:12.5px;cursor:pointer;user-select:none;white-space:no
 #active .chip{background:var(--tag)}
 #active .chip:after{content:" ✕";opacity:.7}
 main{padding:4px 16px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-body.dense #grid{grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:8px}
-body.dense .card .meta,body.dense .card .tags,body.dense .card .acts{display:none}
-body.dense .card .thumb .hov{display:none}
-body.dense .card .body{padding:6px 8px}
-body.dense .name{font-size:11.5px;-webkit-line-clamp:1}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+body.dense #grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+body.dense .thumb .hov .name{font-size:11px;-webkit-line-clamp:1}
+body.dense .thumb .hov .meta,body.dense .thumb .hov .tags{display:none}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;
 display:flex;flex-direction:column;transition:transform .12s,border-color .12s}
 .card:hover{transform:translateY(-2px);border-color:var(--acc)}
@@ -59,16 +57,19 @@ display:flex;flex-direction:column;transition:transform .12s,border-color .12s}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .src{position:absolute;left:6px;top:6px;background:rgba(6,8,11,.75);border-radius:6px;padding:2px 8px;font-size:10.5px;color:#cfe3ff;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .noimg{color:var(--mut);font-size:34px}
-.body{padding:9px 11px 11px;display:flex;flex-direction:column;gap:6px;flex:1}
 .name{font-weight:600;font-size:13px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .meta{color:var(--mut);font-size:11.5px}
 .tags{display:flex;gap:4px;flex-wrap:wrap}
-.thumb .hov{position:absolute;left:0;right:0;bottom:0;padding:10px 8px 8px;display:flex;flex-direction:column;gap:5px;
-background:linear-gradient(transparent,rgba(6,8,11,.94) 38%);opacity:0;transition:opacity .15s;pointer-events:none}
+.thumb .hov{position:absolute;inset:0;padding:12px 9px 8px;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden;
+background:linear-gradient(transparent 4%,rgba(6,8,11,.55) 36%,rgba(6,8,11,.96) 66%);opacity:0;transition:opacity .15s;pointer-events:none}
 .card:hover .thumb .hov,.card:focus-within .thumb .hov{opacity:1;pointer-events:auto}
+.thumb .hov .name{font-size:12.5px;line-height:1.25}
 .thumb .hov .tags{position:static;background:none;padding:0;opacity:1;pointer-events:auto}
 .thumb .hov .meta{color:#cad3df}
-@media (hover:none){.thumb .hov{opacity:1;pointer-events:auto}}
+.thumb .hov .acts{margin-top:2px}
+@media (hover:none){.thumb .hov{opacity:1;pointer-events:auto;background:none;padding:0}
+ .thumb .hov .meta,.thumb .hov .acts,.thumb .hov .tags{display:none}
+ .thumb .hov .name{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font-size:11.5px;-webkit-line-clamp:1;background:linear-gradient(transparent,rgba(6,8,11,.92) 45%)}}
 .t{background:var(--tag);color:var(--tagfg);border-radius:6px;padding:1px 7px;font-size:11px;cursor:pointer}
 .t:hover{background:var(--acc);color:#fff}
 .acts{margin-top:auto;display:flex;gap:6px}
@@ -196,6 +197,7 @@ function cardHTML(e,q){return `
     :`<span class="noimg">📦</span>`}
     ${TAB!=='mine'&&e.chname?`<span class="src">${esc(e.chname)}</span>`:''}
     <div class="hov">
+     <div class="name">${hl(e.name,q)}</div>
      <div class="meta">${esc(e.meta||'')}${e.size?' · '+esc(e.size):''}${e.date?' · '+e.date:''}</div>
      <div class="acts">
       <a class="btn dl" href="${e.url}" target="_blank">${e.tab==='mine'?'⬇ .glb':'⬇ File'}</a>
@@ -203,9 +205,6 @@ function cardHTML(e,q){return `
      </div>
      <div class="tags">${e.tags.slice(0,6).map(t=>`<span class="t" data-t="${t}">#${t.slice(1)}</span>`).join('')}${e.tags.length>6?`<span class="t" data-t="${e.tags[6]}">+${e.tags.length-6}</span>`:''}</div>
     </div></div>
-   <div class="body">
-    <div class="name">${hl(e.name,q)}</div>
-   </div>
   </div>`;}
 function drawGrid(){
  const slice=FILTERED.slice(0,SHOWN);
