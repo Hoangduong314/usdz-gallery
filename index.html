@@ -12,8 +12,6 @@ body{background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",system-ui,sa
 header{position:sticky;top:0;z-index:10;background:linear-gradient(var(--bg) 88%,transparent);padding:9px 16px 6px}
 h1{font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .toprow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-body.scrolled .toprow{display:none}
-body.scrolled header{padding-top:7px}
 #status{font-size:11.5px;color:var(--mut);margin-left:auto}
 #tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{background:var(--card2);border:1px solid var(--bd);color:var(--fg);border-radius:9px;
@@ -79,7 +77,8 @@ padding:6px 0;font-size:12px;color:var(--fg);text-decoration:none;cursor:pointer
 .btn.dl{background:#12331c;border-color:#1f6f34;color:#7ee29a}
 .btn.dl:hover{background:#1a4a27;color:#fff}
 mark{background:#5b4a1f;color:#ffd35b;border-radius:2px;padding:0 1px}
-#sentinel{text-align:center;color:var(--mut);padding:18px;font-size:13px}
+#sentinel{text-align:center;color:var(--mut);padding:18px;font-size:13px;cursor:pointer}
+#sentinel:empty{display:none}
 #empty{color:var(--mut);text-align:center;padding:60px 0;font-size:15px;display:none}
 #lb{position:fixed;inset:0;background:rgba(6,8,11,.97);z-index:20;display:none;flex-direction:column}
 #lb.on{display:flex}
@@ -168,7 +167,7 @@ padding:8px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity
 <div id="toast"></div>
 <script>
 const HASH="f1cf073e25784dcdbe107d795411be83d4fa20704a088d5625bc827296c139c4";
-const CHUNK=60;
+const CHUNK=150;
 let DATA=[],TAB="mine",selTags=new Set(),selCh=null,FILTERED=[],SHOWN=0,lbI=0,TABS=[],LABELS={};
 const $=s=>document.querySelector(s);
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -209,7 +208,7 @@ function cardHTML(e,q){return `
 function drawGrid(){
  const slice=FILTERED.slice(0,SHOWN);
  $('#grid').innerHTML=slice.map(e=>cardHTML(e,CURRENT_Q)).join('');
- $('#sentinel').textContent=SHOWN<FILTERED.length?`↓ đang hiện ${SHOWN}/${FILTERED.length} — cuộn để xem thêm`:(FILTERED.length?'':'');
+ $('#sentinel').textContent=SHOWN<FILTERED.length?`↓ đang hiện ${SHOWN}/${FILTERED.length} — cuộn hoặc bấm để xem thêm`:(FILTERED.length?'':'');
 }
 let CURRENT_Q=[];
 function render(){const q=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -297,7 +296,9 @@ $('#sort').addEventListener('change',render);
 const SORTS=[['new','Mới nhất'],['name','Tên A→Z'],['tri','Nhiều tam giác']];
 $('#sortbtn').onclick=()=>{const i=SORTS.findIndex(x=>x[0]===$('#sort').value);const nx=SORTS[(i+1)%SORTS.length];$('#sort').value=nx[0];$('#sortbtn').title='Sắp xếp: '+nx[1];$('#sortbtn').classList.toggle('on',nx[0]!=='new');toast('Sắp xếp: '+nx[1]);render()};
 $('#tq').addEventListener('input',renderChips);
-let SCROLLED=false;addEventListener('scroll',()=>{const b=scrollY>70;if(b!==SCROLLED){SCROLLED=b;document.body.classList.toggle('scrolled',b)}},{passive:true});
+function loadMore(){if(SHOWN<FILTERED.length){SHOWN=Math.min(SHOWN+CHUNK,FILTERED.length);drawGrid()}}
+addEventListener('scroll',()=>{if(innerHeight+scrollY>=document.documentElement.scrollHeight-400)loadMore()},{passive:true});
+$('#sentinel').addEventListener('click',loadMore);
 let VER=0;
 // Tai tao cac truong bi luoc khoi gallery.json (xem compact_gallery.py):
 //   tab      <- "mine" neu ch=="hd_usdz", nguoc lai "ext"
