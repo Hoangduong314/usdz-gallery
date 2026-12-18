@@ -104,6 +104,8 @@ def main():
             if rc != 0:
                 print('LOI localize (rc=%d): %s' % (rc, out.strip()[-300:]))
         bad2 = count_bad()
+        # 6) sinh anh preview nho 240px cho bai moi (bo qua bai da co)
+        run('%s "%s"' % (PY, os.path.join(REPO, 'make_sm_thumbs.py')), timeout=3600)
         # 2) commit + push neu gallery.json doi
         rc, out = run('%s status --porcelain gallery.json gallery_nothumb.json' % GIT)
         if out.strip():

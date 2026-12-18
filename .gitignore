@@ -6,3 +6,4 @@ _localize.lock
 live*.json
 live*.html
 __pycache__/
+_sm_done.json
