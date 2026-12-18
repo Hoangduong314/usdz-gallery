@@ -28,18 +28,26 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 #count{color:var(--mut);font-size:12.5px;white-space:nowrap}
 #fbtn b{color:var(--acc);font-weight:600}
 #fbtn.on,#dens.on{border-color:var(--acc);color:var(--acc)}
-#filters{display:none;margin-top:8px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px 8px}
-#filters.open{display:block}
+#fback{position:fixed;inset:0;background:rgba(4,6,9,.66);z-index:35;display:none}
+#fback.open{display:block}
+#filters{position:fixed;inset:3vh 3vw;z-index:40;display:none;flex-direction:column;background:var(--card);border:1px solid var(--bd);
+border-radius:14px;padding:14px 16px 12px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#filters.open{display:flex}
+.fhead{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:15px}
+.fhead .sp{flex:1}
+#fclose{background:var(--card2);border:1px solid var(--bd);color:var(--fg);border-radius:8px;padding:3px 12px;font-size:15px;cursor:pointer}
+#fclose:hover{border-color:var(--acc);color:var(--acc)}
+#filters #tq{width:min(380px,100%)}
 #tq{width:100%;margin-top:8px;background:var(--card2);border:1px solid var(--bd);color:var(--fg);
 border-radius:8px;padding:6px 10px;font-size:12.5px;outline:none}
 #tq:focus{border-color:var(--acc)}
 #chs{display:flex;gap:6px;flex-wrap:wrap}
-#tags{margin-top:8px;max-height:min(56vh,420px);overflow:auto;display:block}
+#tags{margin-top:8px;flex:1;min-height:0;overflow:auto;display:block;padding-right:8px}
 .tgrp{margin-top:8px;background:var(--card2);border:1px solid var(--bd);border-radius:8px;padding:5px 10px;
 font-size:12px;font-weight:600;color:var(--fg);cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
 .tgrp:first-child{margin-top:0}
 .tgrp b{color:var(--mut);font-weight:400}
-.tgbody{display:flex;gap:6px;flex-wrap:wrap;padding:7px 0 3px}
+.tgbody{display:flex;gap:6px;flex-wrap:wrap;padding:7px 2px 3px}
 .tgbody.hid{display:none}
 .tgrp[data-k*="|"]{margin-left:14px;padding:3px 9px;font-size:11.5px;font-weight:500;background:var(--chip)}
 .chip{background:var(--chip);border:1px solid var(--bd);color:var(--tagfg);border-radius:999px;
@@ -140,12 +148,14 @@ padding:8px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity
   <span id="count"></span>
  </div>
  <div id="active"></div>
- <div id="filters">
-  <div id="chs"></div>
-  <input id="tq" placeholder="Tìm tag…" autocomplete="off">
-  <div id="tags"></div>
- </div>
 </header>
+<div id="fback"></div>
+<div id="filters">
+ <div class="fhead"><b>Kênh &amp; tag lọc</b><span class="hint" id="fsum"></span><span class="sp"></span><button id="fclose" title="Đóng (Esc)">✕</button></div>
+ <div id="chs"></div>
+ <input id="tq" placeholder="Tìm tag…" autocomplete="off">
+ <div id="tags"></div>
+</div>
 <main><div id="grid"></div><div id="sentinel"></div><div id="empty">Không có kết quả 🤷</div></main>
 
 <div id="lb">
@@ -389,7 +399,14 @@ async function load(silent){
   renderTabs();renderChips();render();
   if(silent)toast('🆕 Đã cập nhật dữ liệu kênh');
  }catch(e){$('#status').textContent='lỗi tải dữ liệu';}}
-$('#fbtn').onclick=()=>{$('#filters').classList.toggle('open');$('#fbtn').classList.toggle('on',$('#filters').classList.contains('open'))};
+function fOpen(on){$('#filters').classList.toggle('open',on);$('#fback').classList.toggle('open',on);
+ $('#fbtn').classList.toggle('on',on);document.body.style.overflow=on?'hidden':'';document.documentElement.style.overflow=on?'hidden':'';
+ if(on){const parts=[];if(selCh)parts.push('1 kênh');if(selTags.size)parts.push(selTags.size+' tag');
+  $('#fsum').textContent=parts.join(' · ');const q=$('#tq');if(q&&innerWidth>700)q.focus()}}
+$('#fbtn').onclick=()=>fOpen(!$('#filters').classList.contains('open'));
+$('#fclose').onclick=()=>fOpen(false);
+$('#fback').onclick=()=>fOpen(false);
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#filters').classList.contains('open'))fOpen(false)});
 function setDense(on){document.body.classList.toggle('dense',on);$('#dens').classList.toggle('on',on);try{localStorage.setItem('usdz_dense',on?'1':'0')}catch(e){}}
 $('#dens').onclick=()=>setDense(!document.body.classList.contains('dense'));
 if(localStorage.getItem('usdz_dense')==='1')setDense(true);
