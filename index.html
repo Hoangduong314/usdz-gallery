@@ -33,8 +33,15 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 #tq{width:100%;margin-top:8px;background:var(--card2);border:1px solid var(--bd);color:var(--fg);
 border-radius:8px;padding:6px 10px;font-size:12.5px;outline:none}
 #tq:focus{border-color:var(--acc)}
-#chs,#tags{display:flex;gap:6px;flex-wrap:wrap}
-#tags{margin-top:8px;max-height:150px;overflow:auto}
+#chs{display:flex;gap:6px;flex-wrap:wrap}
+#tags{margin-top:8px;max-height:min(56vh,420px);overflow:auto;display:block}
+.tgrp{margin-top:8px;background:var(--card2);border:1px solid var(--bd);border-radius:8px;padding:5px 10px;
+font-size:12px;font-weight:600;color:var(--fg);cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
+.tgrp:first-child{margin-top:0}
+.tgrp b{color:var(--mut);font-weight:400}
+.tgbody{display:flex;gap:6px;flex-wrap:wrap;padding:7px 0 3px}
+.tgbody.hid{display:none}
+.tgrp[data-k*="|"]{margin-left:14px;padding:3px 9px;font-size:11.5px;font-weight:500;background:var(--chip)}
 .chip{background:var(--chip);border:1px solid var(--bd);color:var(--tagfg);border-radius:999px;
 padding:3px 11px;font-size:12.5px;cursor:pointer;user-select:none;white-space:nowrap}
 .chip b{color:var(--mut);font-weight:400;margin-left:4px}
@@ -232,14 +239,53 @@ function renderChips(){const td=tabData();
  const chs=counts(td,e=>[e.ch]).map(([ch,n])=>[ch,n,(td.find(e=>e.ch===ch)||{}).chname||ch]);
  $('#chs').innerHTML=(chs.length>1?'<span class="chip'+(!selCh?' on':'')+'" data-ch=""> tất cả</span>':'')
   +chs.map(([ch,n,nm])=>`<span class="chip${selCh===ch?' on':''}" data-ch="${ch}">${esc(nm)}<b>${n}</b></span>`).join('');
- let top=counts(td,e=>e.tags);
- const tq=($('#tq').value||'').trim().toLowerCase();
- if(tq)top=top.filter(([t])=>t.toLowerCase().includes(tq.startsWith('#')?tq.slice(1):tq));
- $('#tags').innerHTML=top.slice(0,20).map(([t,n])=>
-  `<span class="chip${selTags.has(t)?' on':''}" data-t="${t}">${esc(t)}<b>${n}</b></span>`).join('')
-  +(top.length>20&&!tq?`<span class="chip" id="more">+${top.length-20} tag</span>`:'');
+ renderTags(td);
  $('#active').innerHTML=[...selTags].map(t=>`<span class="chip" data-t="${t}">${esc(t)}</span>`).join('');
  const nb=selTags.size+(selCh?1:0);const fb=$('#fbadge');if(fb){fb.textContent=nb||'';$('#fbtn').classList.toggle('on',$('#filters').classList.contains('open'));}}
+const TAG_GROUPS=[
+ ['🪑 Ghế / ghế ngồi',/^(chair|stool|armchair|daybed|sofa|couch|seat|bench|hassock|footstall|divan|swivel|ottoman|chaise|bar_stool)/],
+ ['🛋 Bàn & bàn làm việc',/^(table|desk|bureau|counter|dinning|dining|sideboard)/],
+ ['🗄 Tủ, kệ & lưu trữ',/^(shelf|shelve|cabinet|drawer|closet|dresser|wardrobe|bookcase|rack|stand)/],
+ ['💡 Đèn & chiếu sáng',/^(lamp|light|chandelier|pendant|fixture|sconce|lantern|bulb|spot)/],
+ ['🛁 Phòng tắm & vệ sinh',/^(bathroom|sink|faucet|bidet|shower|toilet|bathtub|washbasin|wc)/],
+ ['🖼 Trang trí & đồ bày',/^(vase|pillow|curtain|frame|art|clock|rug|carpet|decor|flower|plant|pot|sculpture|painting|picture|mirror|book|or?nament)/],
+ ['🎨 Màu & vật liệu',/^(white|black|gray|grey|wood|metal|marble|glass|bronze|cement|steel|iron|brass|stone|leather|fabric|color|colour|gold|silver|plastic|ceramic|concrete|rattan)/],
+ ['🏠 Kiến trúc & không gian',/^(wall|floor|room|pillar|stair|pole|ceiling|window|door|roof|column|beam|tile|brick|hut|building|arch)/],
+ ['🍽 Nhà bếp & đồ dùng',/^(kitchen|bowl|cup|plate|bottle|pan|knife|blade|box|case|ladder|handle|tool|television|radio|computer|mouse|cd|phone|tv|appliance)/],
+ ['🌳 Cây & thiên nhiên',/^(tree|bush|grass|garden|leaf|wood_|nature)/],
+ ['🐾 Động vật',/^(animal|dog|cat|bird|horse|fish|insect|pet)/],
+ ['🧍 Nhân vật',/^(man|woman|girl|boy|person|human|character|face|head|body|child|people)/],
+];
+const TAG_COLLAPSED=new Set();
+function tagGroupOf(t){const x=t.replace(/^#/,'').toLowerCase();for(const [nm,re] of TAG_GROUPS)if(re.test(x))return nm;return '🏷 Khác'}
+function chipsHTML(list){return list.map(([t,n])=>`<span class="chip${selTags.has(t)?' on':''}" data-t="${t}">${esc(t)}<b>${n}</b></span>`).join('')}
+const TAG_OPEN=new Map();
+function renderTags(td){
+ const top=counts(td,e=>e.tags);
+ const tq=($('#tq').value||'').trim().toLowerCase();
+ if(tq){const q=tq.startsWith('#')?tq.slice(1):tq;
+  const hit=top.filter(([t])=>t.toLowerCase().includes(q));
+  $('#tags').innerHTML=hit.length?chipsHTML(hit):'<span class="hint">Không có tag khớp</span>';return}
+ const g=new Map();
+ for(const [t,n] of top){const k=tagGroupOf(t);(g.get(k)||g.set(k,[]).get(k)).push([t,n])}
+ const order=TAG_GROUPS.map(x=>x[0]).concat(['🏷 Khác']).filter(k=>g.has(k));
+ const secs=[];const KHA='🏷 Khác';
+ for(const k of order){
+  const list=g.get(k).sort((a,b)=>b[1]-a[1]);
+  if(k===KHA){
+   const byL=new Map();
+   for(const it of list){const c=(it[0][1]||'#').toLowerCase();const L=/[a-z]/.test(c)?c.toUpperCase():'#';
+    (byL.get(L)||byL.set(L,[]).get(L)).push(it)}
+   secs.push({key:k,label:k,count:list.length,items:null});
+   for(const L of [...byL.keys()].sort())secs.push({key:k+'|'+L,label:L+' · '+KHA,count:byL.get(L).length,items:byL.get(L)});
+  } else secs.push({key:k,label:k,count:list.length,items:list});
+ }
+ $('#tags').innerHTML=secs.map(sec=>{
+  const open=TAG_OPEN.has(sec.key)?TAG_OPEN.get(sec.key):!sec.key.includes('|');
+  return `<div class="tgrp" data-k="${esc(sec.key)}"><span>${esc(sec.label)}</span><b>${sec.count} tag</b></div>`+
+   (sec.items?`<div class="tgbody${open?'':' hid'}" data-kb="${esc(sec.key)}">${chipsHTML(sec.items)}</div>`:'');
+ }).join('');
+}
 let REVIT_LOADED=false;
 async function loadRevit(){
  if(REVIT_LOADED)return; REVIT_LOADED=true;
@@ -282,8 +328,16 @@ document.addEventListener('click',ev=>{
  const c=ev.target.closest('.chip[data-t],.t[data-t]');
  if(c&&c.id!=='more'){const t=c.dataset.t;selTags.has(t)?selTags.delete(t):selTags.add(t);renderChips();render();
   if($('#lb').classList.contains('on'))lbClose();return}
- if(c&&c.id==='more'){$('#tags').innerHTML=counts(tabData(),e=>e.tags).map(([t,n])=>
-  `<span class="chip${selTags.has(t)?' on':''}" data-t="${t}">${esc(t)}<b>${n}</b></span>`).join('');return}
+ const gr=ev.target.closest('.tgrp[data-k]');
+ if(gr){const k=gr.dataset.k;
+  const setBody=(key,open)=>{TAG_OPEN.set(key,open);
+   document.querySelectorAll('.tgbody').forEach(b=>{if(b.dataset.kb===key)b.classList.toggle('hid',!open)})};
+  const own=document.querySelector(`.tgbody[data-kb="${k}"]`);
+  if(own){const open=own.classList.contains('hid');setBody(k,open)}
+  else{const kids=[...document.querySelectorAll('.tgrp')].filter(x=>x.dataset.k.startsWith(k+'|'));
+   const anyOpen=kids.some(x=>{const b=[...document.querySelectorAll('.tgbody')].find(b=>b.dataset.kb===x.dataset.k);return b&&!b.classList.contains('hid')});
+   kids.forEach(x=>setBody(x.dataset.k,!anyOpen))}
+  return}
  const cp=ev.target.closest('[data-copy]');
  if(cp){navigator.clipboard.writeText(cp.dataset.copy).then(()=>toast('Đã copy tags 📋'));return}
  if(ev.target.closest('a.btn'))return;
