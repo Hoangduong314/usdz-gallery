@@ -49,6 +49,7 @@ main{padding:4px 16px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 body.dense #grid{grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:8px}
 body.dense .card .meta,body.dense .card .tags,body.dense .card .acts{display:none}
+body.dense .card .thumb .tags{display:none}
 body.dense .card .body{padding:6px 8px}
 body.dense .name{font-size:11.5px;-webkit-line-clamp:1}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;
@@ -62,6 +63,10 @@ display:flex;flex-direction:column;transition:transform .12s,border-color .12s}
 .name{font-weight:600;font-size:13px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .meta{color:var(--mut);font-size:11.5px}
 .tags{display:flex;gap:4px;flex-wrap:wrap}
+.thumb .tags{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;display:flex;gap:4px;flex-wrap:wrap;
+background:linear-gradient(transparent,rgba(6,8,11,.88) 55%);opacity:0;transition:opacity .15s;pointer-events:none}
+.card:hover .thumb .tags,.card:focus-within .thumb .tags{opacity:1;pointer-events:auto}
+@media (hover:none){.thumb .tags{opacity:1;pointer-events:auto}}
 .t{background:var(--tag);color:var(--tagfg);border-radius:6px;padding:1px 7px;font-size:11px;cursor:pointer}
 .t:hover{background:var(--acc);color:#fff}
 .acts{margin-top:auto;display:flex;gap:6px}
@@ -187,11 +192,11 @@ function cardHTML(e,q){return `
    <div class="thumb" data-zoom="${e.id}">${e.thumb
     ?`<img loading="lazy" decoding="async" src="${sm(e.thumb)}" onerror="thumbErr(this,'${e.thumb}')">`
     :`<span class="noimg">📦</span>`}
-    ${TAB!=='mine'&&e.chname?`<span class="src">${esc(e.chname)}</span>`:''}</div>
+    ${TAB!=='mine'&&e.chname?`<span class="src">${esc(e.chname)}</span>`:''}
+    <div class="tags">${e.tags.slice(0,6).map(t=>`<span class="t" data-t="${t}">#${t.slice(1)}</span>`).join('')}${e.tags.length>6?`<span class="t" data-t="${e.tags[6]}">+${e.tags.length-6}</span>`:''}</div></div>
    <div class="body">
     <div class="name">${hl(e.name,q)}</div>
     <div class="meta">${esc(e.meta||'')}${e.size?' · '+esc(e.size):''}${e.date?' · '+e.date:''}</div>
-    <div class="tags">${e.tags.slice(0,6).map(t=>`<span class="t" data-t="${t}">#${t.slice(1)}</span>`).join('')}${e.tags.length>6?`<span class="t" data-t="${e.tags[6]}">+${e.tags.length-6}</span>`:''}</div>
     <div class="acts">
      <a class="btn dl" href="${e.url}" target="_blank">${e.tab==='mine'?'⬇ .glb':'⬇ File'}</a>
      <span class="btn" data-copy="${e.tags.join(' ')}">📋</span>
