@@ -397,6 +397,7 @@ async function load(silent){
   if(!TABS.includes(TAB))TAB=TABS[0];
   $('#status').textContent=`${DATA.length} mục · quét kênh lúc ${new Date(d.updated*1000).toLocaleString('vi-VN')}`;
   renderTabs();renderChips();render();
+  if(!REVIT_LOADED) setTimeout(loadRevit, 300); // warm the Revit tab in background
   if(silent)toast('🆕 Đã cập nhật dữ liệu kênh');
  }catch(e){$('#status').textContent='lỗi tải dữ liệu';}}
 function fOpen(on){$('#filters').classList.toggle('open',on);$('#fback').classList.toggle('open',on);
