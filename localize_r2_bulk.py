@@ -12,7 +12,7 @@ Khac refresh_and_upload.py:
 Chay: python localize_r2_bulk.py --workers 6 --dry
       python localize_r2_bulk.py            # lam that
 """
-import importlib, json, os, queue, sys, threading, time, io, urllib.request
+import importlib, importlib.util, json, os, queue, sys, threading, time, io, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 REPO = r'C:/tools/usdz-gallery'
