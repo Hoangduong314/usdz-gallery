@@ -137,7 +137,7 @@ padding:8px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity
   <span id="status">đang tải…</span>
  </div>
  <div class="bar">
-  <input id="q" placeholder="Tìm trong tab… (tên, #tag, kênh — cách nhau bằng dấu cách)" autocomplete="off">
+  <input id="q" placeholder="Tìm trong tab… (#tag = khớp đúng tag, vd: #door)" autocomplete="off">
   <select id="sort" hidden><option value="new">Mới nhất</option><option value="name">Tên A→Z</option>
    <option value="tri">Nhiều tam giác</option></select>
   <button id="sortbtn" title="Sắp xếp: Mới nhất">⇅</button>
@@ -197,8 +197,11 @@ $('#go').onclick=async()=>{const p=$('#pw').value;
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
 function tabData(){return DATA.filter(e=>e.tab===TAB)}
 function match(e,q){if(!q.length)return true;
- const hay=(e.name+' '+e.tags.join(' ')+' '+(e.meta||'')+' '+e.chname).toLowerCase();
- return q.every(t=>hay.includes(t.startsWith('#')?t.slice(1):t));}
+ const hay=(e.name+' '+e.tags.join(' ')+' '+(e.meta||'')+' '+(e.chname||'')).toLowerCase();
+ return q.every(t=>{
+  if(t.startsWith('#'))return e.tags.includes(t);            /* #door = khoá đúng tag door */
+  const re=new RegExp('(?:^|[^a-z0-9])'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  return re.test(hay);});}                                /* door không còn khớp "outdoor" */
 function passes(e,q){return match(e,q)&&(!selCh||e.ch===selCh)
  &&(!selTags.size||[...selTags].every(t=>e.tags.includes(t)));}
 function hl(text,q){let h=esc(text);
