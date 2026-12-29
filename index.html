@@ -54,6 +54,8 @@ font-size:12px;font-weight:600;color:var(--fg);cursor:pointer;display:flex;justi
 padding:3px 11px;font-size:12.5px;cursor:pointer;user-select:none;white-space:nowrap}
 .chip b{color:var(--mut);font-weight:400;margin-left:4px}
 .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip.ex{background:#4a1520;color:#ffb3bd;border-color:#8a2a37;text-decoration:line-through}
+#active .chip.ex:after{content:" ✕"}
 #active{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
 #active:empty{display:none}
 #active .chip{background:var(--tag)}
@@ -137,7 +139,7 @@ padding:8px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity
   <span id="status">đang tải…</span>
  </div>
  <div class="bar">
-  <input id="q" placeholder="Tìm trong tab… (#tag = khớp đúng tag, vd: #door)" autocomplete="off">
+  <input id="q" placeholder="door · ~door (chứa, ra cả outdoor) · #door (đúng tag) · -outdoor (loại trừ)" autocomplete="off">
   <select id="sort" hidden><option value="new">Mới nhất</option><option value="name">Tên A→Z</option>
    <option value="tri">Nhiều tam giác</option></select>
   <button id="sortbtn" title="Sắp xếp: Mới nhất">⇅</button>
@@ -153,7 +155,7 @@ padding:8px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity
 <div id="filters">
  <div class="fhead"><b>Kênh &amp; tag lọc</b><span class="hint" id="fsum"></span><span class="sp"></span><button id="fclose" title="Đóng (Esc)">✕</button></div>
  <div id="chs"></div>
- <input id="tq" placeholder="Tìm tag…" autocomplete="off">
+ <input id="tq" placeholder="Tìm tag… (bấm chip: chọn → loại trừ → tắt)" autocomplete="off">
  <div id="tags"></div>
 </div>
 <main><div id="grid"></div><div id="sentinel"></div><div id="empty">Không có kết quả 🤷</div></main>
@@ -185,7 +187,7 @@ padding:8px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity
 <script>
 const HASH="f1cf073e25784dcdbe107d795411be83d4fa20704a088d5625bc827296c139c4";
 const CHUNK=150;
-let DATA=[],TAB="mine",selTags=new Set(),selCh=null,FILTERED=[],SHOWN=0,lbI=0,TABS=[],LABELS={};
+let DATA=[],TAB="mine",selTags=new Set(),exTags=new Set(),selCh=null,FILTERED=[],SHOWN=0,lbI=0,TABS=[],LABELS={};
 const $=s=>document.querySelector(s);
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2200)}
@@ -198,14 +200,18 @@ $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
 function tabData(){return DATA.filter(e=>e.tab===TAB)}
 function match(e,q){if(!q.length)return true;
  const hay=(e.name+' '+e.tags.join(' ')+' '+(e.meta||'')+' '+(e.chname||'')).toLowerCase();
+ const wordOf=t=>new RegExp('(?:^|[^a-z0-9])'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(hay);
  return q.every(t=>{
-  if(t.startsWith('#'))return e.tags.includes(t);            /* #door = khoá đúng tag door */
-  const re=new RegExp('(?:^|[^a-z0-9])'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
-  return re.test(hay);});}                                /* door không còn khớp "outdoor" */
+  if(t.startsWith('-#'))return !e.tags.includes(t.slice(1));   /* -#tag = loại trừ đúng tag */
+  if(t.startsWith('-'))return !wordOf(t.slice(1));             /* -outdoor = loại trừ */
+  if(t.startsWith('#'))return e.tags.includes(t);              /* #door = khoá đúng tag */
+  if(t.startsWith('~'))return hay.includes(t.slice(1));        /* ~door = chứa (ra cả outdoor) */
+  return wordOf(t);});}                                        /* door = khớp đầu từ */
 function passes(e,q){return match(e,q)&&(!selCh||e.ch===selCh)
- &&(!selTags.size||[...selTags].every(t=>e.tags.includes(t)));}
+ &&(!selTags.size||[...selTags].every(t=>e.tags.includes(t)))
+ &&(!exTags.size||![...exTags].some(t=>e.tags.includes(t)));}
 function hl(text,q){let h=esc(text);
- q.filter(t=>t.length>1&&!t.startsWith('#')).forEach(t=>{
+ q.filter(t=>t.length>1&&!/[#-]/.test(t[0])).map(t=>t.replace(/^~/,'')).forEach(t=>{
   h=h.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>');});return h;}
 function sm(u){return (u||'').replace('r2.dev/thumbs/','r2.dev/thumbs_sm/')}
 function thumbErr(el,full){if(el.dataset.fb){el.outerHTML='<span class=noimg>📦</span>'}else{el.dataset.fb='1';el.src=full}}
@@ -253,8 +259,9 @@ function renderChips(){const td=tabData();
  $('#chs').innerHTML=(chs.length>1?'<span class="chip'+(!selCh?' on':'')+'" data-ch=""> tất cả</span>':'')
   +chs.map(([ch,n,nm])=>`<span class="chip${selCh===ch?' on':''}" data-ch="${ch}">${esc(nm)}<b>${n}</b></span>`).join('');
  renderTags(td);
- $('#active').innerHTML=[...selTags].map(t=>`<span class="chip" data-t="${t}">${esc(t)}</span>`).join('');
- const nb=selTags.size+(selCh?1:0);const fb=$('#fbadge');if(fb){fb.textContent=nb||'';$('#fbtn').classList.toggle('on',$('#filters').classList.contains('open'));}}
+ $('#active').innerHTML=[...selTags].map(t=>`<span class="chip" data-t="${t}">${esc(t)}</span>`).join('')
+  +[...exTags].map(t=>`<span class="chip ex" data-t="${t}">− ${esc(t)}</span>`).join('');
+ const nb=selTags.size+exTags.size+(selCh?1:0);const fb=$('#fbadge');if(fb){fb.textContent=nb||'';$('#fbtn').classList.toggle('on',$('#filters').classList.contains('open'));}}
 const TAG_GROUPS=[
  ['🪑 Ghế / ghế ngồi',/^(chair|stool|armchair|daybed|sofa|couch|seat|bench|hassock|footstall|divan|swivel|ottoman|chaise|bar_stool)/],
  ['🛋 Bàn & bàn làm việc',/^(table|desk|bureau|counter|dinning|dining|sideboard)/],
@@ -271,7 +278,7 @@ const TAG_GROUPS=[
 ];
 const TAG_COLLAPSED=new Set();
 function tagGroupOf(t){const x=t.replace(/^#/,'').toLowerCase();for(const [nm,re] of TAG_GROUPS)if(re.test(x))return nm;return '🏷 Khác'}
-function chipsHTML(list){return list.map(([t,n])=>`<span class="chip${selTags.has(t)?' on':''}" data-t="${t}">${esc(t)}<b>${n}</b></span>`).join('')}
+function chipsHTML(list){return list.map(([t,n])=>`<span class="chip${selTags.has(t)?' on':(exTags.has(t)?' ex':'')}" data-t="${t}">${esc(t)}<b>${n}</b></span>`).join('')}
 const TAG_OPEN=new Map();
 function renderTags(td){
  const top=counts(td,e=>e.tags);
@@ -312,7 +319,7 @@ async function loadRevit(){
   const st=$('#status'); if(st&&r.count)st.textContent=st.textContent+' · Revit '+r.count;
  }catch(e){REVIT_LOADED=false;toast('Lỗi tải tab Revit');}
 }
-function switchTab(t){TAB=t;selTags.clear();selCh=null;renderTabs();renderChips();render();
+function switchTab(t){TAB=t;selTags.clear();exTags.clear();selCh=null;renderTabs();renderChips();render();
  if(t==='revit'&&!REVIT_LOADED)loadRevit();}
 function lbOpen(id){if(!FILTERED.length)return;const i=FILTERED.findIndex(e=>e.id===id);
  lbI=i<0?0:i;$('#lb').classList.add('on');document.body.style.overflow='hidden';lbShow();}
@@ -339,7 +346,14 @@ document.addEventListener('click',ev=>{
  const tb=ev.target.closest('.tab[data-tab]');if(tb){switchTab(tb.dataset.tab);return}
  const ch=ev.target.closest('.chip[data-ch]');if(ch){selCh=ch.dataset.ch||null;renderChips();render();return}
  const c=ev.target.closest('.chip[data-t],.t[data-t]');
- if(c&&c.id!=='more'){const t=c.dataset.t;selTags.has(t)?selTags.delete(t):selTags.add(t);renderChips();render();
+ if(c&&c.id!=='more'){const t=c.dataset.t;
+  if(c.closest('#active')){selTags.delete(t);exTags.delete(t);}
+  else if(c.classList.contains('chip')){            /* chip trong bộ lọc: bấm vòng bật→loại trừ→tắt */
+   if(selTags.has(t)){selTags.delete(t);exTags.add(t)}
+   else if(exTags.has(t)){exTags.delete(t)}
+   else {exTags.delete(t);selTags.add(t)}}
+  else {exTags.delete(t);selTags.has(t)?selTags.delete(t):selTags.add(t);}
+  renderChips();render();
   if($('#lb').classList.contains('on'))lbClose();return}
  const gr=ev.target.closest('.tgrp[data-k]');
  if(gr){const k=gr.dataset.k;
@@ -406,6 +420,7 @@ async function load(silent){
 function fOpen(on){$('#filters').classList.toggle('open',on);$('#fback').classList.toggle('open',on);
  $('#fbtn').classList.toggle('on',on);document.body.style.overflow=on?'hidden':'';document.documentElement.style.overflow=on?'hidden':'';
  if(on){const parts=[];if(selCh)parts.push('1 kênh');if(selTags.size)parts.push(selTags.size+' tag');
+  if(exTags.size)parts.push('−'+exTags.size+' tag loại');
   $('#fsum').textContent=parts.join(' · ');const q=$('#tq');if(q&&innerWidth>700)q.focus()}}
 $('#fbtn').onclick=()=>fOpen(!$('#filters').classList.contains('open'));
 $('#fclose').onclick=()=>fOpen(false);
